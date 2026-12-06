@@ -33,7 +33,6 @@ window.__ModuleLoader__.load({
     }
     const NS = 'prompt-edit';
     const USER_SLOT = 'conversation.chat.node';
-    const OVERLAY_SLOT = 'shell.overlay';
 
     const zh = {
       'action.edit': '编辑消息',
@@ -42,19 +41,13 @@ window.__ModuleLoader__.load({
       'action.copied': '已复制',
       'clock.md': '{m}月{d}日',
       'clock.ymd': '{y}年{m}月{d}日',
-      'dialog.title': '编辑消息',
-      'dialog.description':
-        '保存后，这条消息及其之后的回答会从对话中移除，修改后的内容作为新的消息重新生成。原对话会被归档，可在「已归档」中恢复。',
-      'dialog.attachments':
-        '原消息的 {count} 个附件会一起带上（图片原样重发，文件重新挂到新对话）。',
-      'dialog.placeholder': '输入修改后的消息…',
-      'dialog.hint': '⌘/Ctrl + Enter 保存 · Esc 取消',
-      'dialog.count': '{count} 字',
-      'dialog.cancel': '取消',
-      'dialog.submit': '保存并重新生成',
-      'dialog.submitting': '正在重写对话…',
-      'dialog.resolving': '正在加载上一轮对话…',
-      'dialog.empty': '消息不能为空',
+      'editor.description': '发送后将从这条消息重新生成，原对话会移至「已归档」。',
+      'editor.attachments': '同时带上原消息的 {count} 个附件。',
+      'editor.placeholder': '输入修改后的消息…',
+      'editor.cancel': '取消',
+      'editor.submit': '发送',
+      'editor.submitting': '正在发送…',
+      'editor.resolving': '正在加载上一轮…',
       'error.fork': '创建分支失败：{message}',
       'error.prompt': '发送修改后的消息失败：{message}',
       'error.boundary': '暂时找不到这条消息之前的位置，请重试或先向上滚动加载更早的对话。',
@@ -68,19 +61,13 @@ window.__ModuleLoader__.load({
       'action.copied': 'Copied',
       'clock.md': '{m}/{d}',
       'clock.ymd': '{y}-{m}-{d}',
-      'dialog.title': 'Edit message',
-      'dialog.description':
-        'Saving removes this message and every turn after it, then regenerates the answer from your revised text. The original conversation is archived and can be restored from Archived.',
-      'dialog.attachments':
-        'The {count} attachment(s) of the original message are carried over (images re-sent, files re-staged).',
-      'dialog.placeholder': 'Type the revised message…',
-      'dialog.hint': '⌘/Ctrl + Enter to save · Esc to cancel',
-      'dialog.count': '{count} characters',
-      'dialog.cancel': 'Cancel',
-      'dialog.submit': 'Save & regenerate',
-      'dialog.submitting': 'Rewriting the conversation…',
-      'dialog.resolving': 'Loading the previous turn…',
-      'dialog.empty': 'The message cannot be empty',
+      'editor.description': 'Sending regenerates from this message and moves the original conversation to Archived.',
+      'editor.attachments': 'Attachments carried over from the original message: {count}.',
+      'editor.placeholder': 'Type the revised message…',
+      'editor.cancel': 'Cancel',
+      'editor.submit': 'Send',
+      'editor.submitting': 'Sending…',
+      'editor.resolving': 'Loading the previous turn…',
       'error.fork': 'Could not branch the conversation: {message}',
       'error.prompt': 'Could not send the revised message: {message}',
       'error.boundary':
@@ -89,8 +76,6 @@ window.__ModuleLoader__.load({
     };
 
     /*
-     * Colors are --dsw-alias-* theme tokens only. The scrim tints the base
-     * surface with color-mix so it follows light and dark themes.
      * The tail entry reuses the host's own reveal contract: `data-actions-reveal`
      * is "always" on the latest response-ending turn and "hover" elsewhere.
      */
@@ -107,29 +92,51 @@ window.__ModuleLoader__.load({
 .dsh-pe__iconBtn:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}
 .dsh-pe__iconBtn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
 .dsh-pe__iconBtn svg{width:calc(15px + var(--dsh-content-font-delta,0px));height:calc(15px + var(--dsh-content-font-delta,0px))}
-.dsh-pe__overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;pointer-events:auto;background:color-mix(in srgb,var(--dsw-alias-bg-base) 58%,transparent)}
-.dsh-pe__dialog{box-sizing:border-box;display:flex;flex-direction:column;gap:12px;width:min(600px,100%);max-height:calc(100vh - 48px);overflow:auto;padding:20px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);box-shadow:0 24px 64px color-mix(in srgb,var(--dsw-alias-label-primary) 22%,transparent)}
-.dsh-pe__header{display:flex;flex-direction:column;gap:6px}
-.dsh-pe__title{margin:0;font-size:16px;font-weight:600;line-height:24px;color:var(--dsw-alias-label-primary)}
-.dsh-pe__description{margin:0;font-size:13px;line-height:1.6;color:var(--dsw-alias-label-secondary)}
-.dsh-pe__warning{margin:0;font-size:13px;line-height:1.6;color:var(--dsw-alias-state-warn-primary)}
-.dsh-pe__textarea{box-sizing:border-box;width:100%;min-height:140px;max-height:45vh;resize:vertical;padding:10px 12px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:14px;line-height:1.6}
-.dsh-pe__textarea:focus{outline:none;border-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-brand-primary) 20%,transparent)}
-.dsh-pe__textarea:disabled{opacity:.7}
-.dsh-pe__hint{display:flex;justify-content:space-between;gap:12px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
-.dsh-pe__error{margin:0;font-size:13px;line-height:1.6;color:var(--dsw-alias-state-error-primary);white-space:pre-wrap;word-break:break-word}
-.dsh-pe__footer{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
-.dsh-pe__button{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;cursor:pointer}
+.dsh-pe__editor {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-xl, 16px);
+  background: var(--dsw-specific-bubble, var(--dsw-alias-bg-layer-2));
+  color: var(--dsw-alias-label-primary);
+}
+.dsh-pe__editor:focus-within { border-color: var(--dsw-alias-border-l3); }
+.dsh-pe__textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: min(45vh, calc(3lh + 4px));
+  max-height: 45vh;
+  field-sizing: content;
+  resize: none;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--dsh-content-font-size, 14px);
+  line-height: 1.55;
+}
+.dsh-pe__textarea:focus { outline: none; }
+.dsh-pe__footer { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.dsh-pe__note, .dsh-pe__error { margin: 0; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.dsh-pe__note { flex: 1 1 16em; color: var(--dsw-alias-label-secondary); }
+.dsh-pe__error { color: var(--dsw-alias-state-error-primary); white-space: pre-wrap; }
+.dsh-pe__editorActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-inline-start: auto; }
+.dsh-pe__button{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 14px;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-xl, 16px);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;cursor:pointer}
 .dsh-pe__button:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
 .dsh-pe__button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dsh-pe__button:disabled{opacity:.55;cursor:default}
-.dsh-pe__button--primary{border-color:transparent;background:var(--dsw-alias-brand-primary);color:#fff}
+.dsh-pe__button--primary{border-color:transparent;background:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary-foreground)}
 .dsh-pe__button--primary:hover:not(:disabled){background:var(--dsw-alias-brand-primary);filter:brightness(1.08)}
 .dsh-pe__spinner{display:inline-block;width:12px;height:12px;margin-right:6px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:dsh-pe-spin .8s linear infinite}
-.dsh-pe__srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @keyframes dsh-pe-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.dsh-pe__iconBtn{transition:none}.dsh-pe__spinner{animation:none}}
-@media (max-width:480px){.dsh-pe__overlay{padding:12px}.dsh-pe__dialog{padding:16px}}
 `;
 
     /** Read a localized template's `{name}` placeholders. */
@@ -406,12 +413,14 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** One-shot record of the prompt currently open in the editor. */
-    function createEditorStore() {
+    /** Keep the active draft and submission alive when the chat virtualizes its row. */
+    function createEditorStore(ctx) {
       let request = null;
       const listeners = new Set();
-      const emit = () => {
+      const set = (next) => {
+        request = next;
         for (const listener of [...listeners]) listener();
+        return next;
       };
       return {
         subscribe(listener) {
@@ -423,14 +432,21 @@ window.__ModuleLoader__.load({
         get() {
           return request;
         },
-        open(next) {
-          request = next;
-          emit();
-        },
-        close() {
-          if (request === null) return;
-          request = null;
-          emit();
+        set,
+        discard() {
+          if (request === null) return true;
+          if (request.status === 'sending') return false;
+          const childId = request.childId;
+          set(null);
+          if (childId !== undefined) {
+            // An attempt may have forked before sending failed.
+            try {
+              void Promise.resolve(ctx.uiWorkspace.archiveSession(childId, { stopActivity: true })).catch(() => {});
+            } catch {
+              /* best-effort cleanup */
+            }
+          }
+          return true;
         },
       };
     }
@@ -579,15 +595,20 @@ window.__ModuleLoader__.load({
      * Durable user row carrying the edit affordance beside copy.
      *
      * The shipped row renders its action strip inline and exposes no seat inside
-     * it, so this entry owns the `user` key: the bubble itself still comes from the
-     * `conversation.chat.user.content` factory, and only the strip is local. The
-     * message-source seat that the shipped entry declares has no occupants, so
-     * leaving it out of this row changes nothing visible.
+     * it, so this entry owns the `user` key and uses the host's content factory
+     * for the bubble when the row is not being edited.
      */
     function createUserRow(ctx, store) {
+      const InlineEditor = createInlineEditor(ctx, store);
       return function PromptEditUserRow({ node, renderFactorySlot, loadImage, t, useChat, useAccess, sessionId }) {
         const data = node.data;
         const seq = data?.seq;
+        const rowRef = React.useRef(null);
+        const getRequest = React.useCallback(() => {
+          const request = store.get();
+          return request !== null && request.sessionId === sessionId && request.seq === seq ? request : null;
+        }, [sessionId, seq]);
+        const request = React.useSyncExternalStore(store.subscribe, getRequest, getRequest);
         const turnNo = useChat(React.useCallback((snapshot) => turnOfSeq(snapshot, seq), [seq]));
         const editable = useChat(
           React.useCallback(
@@ -690,22 +711,32 @@ window.__ModuleLoader__.load({
           );
         };
 
-        const open = (rowElement) => {
-          if (turnNo === null) return;
-          store.open({
+        const open = () => {
+          if (turnNo === null || !store.discard()) return;
+          const turnStartSeq = startSeq >= 0 ? startSeq : null;
+          store.set({
             sessionId,
-            turn: turnNo,
-            // Focus returns to the row, not the pencil: the trigger would keep
-            // its focus ring and tooltip up after Esc.
-            returnFocus: rowElement,
-            initialText: promptText(data?.content),
+            seq,
+            value: promptText(data?.content),
             content: data?.content,
             attachments: attachmentCount(data?.content),
             boundary,
-            turnStartSeq: startSeq >= 0 ? startSeq : null,
-            resolveBoundary: () => revealPreviousTurn(ctx, sessionId, turnNo, startSeq >= 0 ? startSeq : null),
+            resolveBoundary: () => revealPreviousTurn(ctx, sessionId, turnNo, turnStartSeq),
+            status: 'editing',
+            error: null,
           });
         };
+
+        const rowProps = { ref: rowRef, className: 'dsh-pe__userRow', 'data-prompt-edit': 'user-row', tabIndex: -1 };
+        if (request !== null) {
+          return h('div', rowProps, h(InlineEditor, {
+            request,
+            t,
+            onCancel: () => {
+              if (store.discard()) rowRef.current?.focus({ preventScroll: true });
+            },
+          }));
+        }
 
         let bubble;
         try {
@@ -719,7 +750,7 @@ window.__ModuleLoader__.load({
 
         return h(
           'div',
-          { className: 'dsh-pe__userRow', 'data-prompt-edit': 'user-row', tabIndex: -1 },
+          rowProps,
           bubble,
           h(
             'div',
@@ -754,7 +785,7 @@ window.__ModuleLoader__.load({
                       className: 'dsh-pe__iconBtn',
                       'aria-label': t('action.edit'),
                       'data-prompt-edit': 'trigger',
-                      onClick: (event) => open(event.currentTarget.closest('[data-prompt-edit="user-row"]')),
+                      onClick: open,
                     },
                     h(PencilIcon),
                   ),
@@ -765,310 +796,186 @@ window.__ModuleLoader__.load({
       };
     }
 
-    function createDialog(ctx, store) {
-      return function PromptEditDialog({ t }) {
-        const request = React.useSyncExternalStore(store.subscribe, store.get, store.get);
-        const [value, setValue] = React.useState('');
-        const [busy, setBusy] = React.useState(false);
-        const [resolving, setResolving] = React.useState(false);
-        const [error, setError] = React.useState(null);
-        const [target, setTarget] = React.useState(null);
-        const childRef = React.useRef(undefined);
+    async function submitEdit(ctx, store, request, t) {
+      const nextText = request.value.trim();
+      if (store.get() !== request || request.status !== 'editing' || nextText === '') return;
+
+      if (request.boundary < 0) {
+        request = store.set({ ...request, status: 'resolving', error: null });
+        const boundary = await request.resolveBoundary();
+        if (store.get() !== request) return;
+        if (boundary === null) {
+          store.set({ ...request, status: 'editing', error: t('error.boundary') });
+          return;
+        }
+        request = { ...request, boundary };
+      }
+
+      request = store.set({ ...request, status: 'sending', error: null });
+      const fail = (key, cause) => store.set({
+        ...request,
+        status: 'editing',
+        error: format(t(key), { message: describeError(cause) || t('error.unknown') }),
+      });
+
+      let childId = request.childId;
+      if (childId === undefined) {
+        try {
+          childId = await ctx.sessions.fork({
+            sessionId: request.sessionId,
+            atSeq: request.boundary,
+            increaseTitle: false,
+          });
+          request = store.set({ ...request, childId });
+        } catch (cause) {
+          fail('error.fork', cause);
+          return;
+        }
+      }
+
+      // A fork copies events, not the Session-local model selection: carry the
+      // provider, model, and reasoning effort so the rewrite runs the same route.
+      const selection = currentModelSelection(ctx, request.sessionId);
+      if (selection !== null) {
+        try {
+          await ctx.remote.session.selectModel({
+            sessionId: childId,
+            provider: selection.provider,
+            model: selection.model,
+            ...(typeof selection.reasoningEffort === 'string' && selection.reasoningEffort !== ''
+              ? { reasoningEffort: selection.reasoningEffort }
+              : {}),
+          });
+        } catch (cause) {
+          console.warn('[prompt-edit] could not copy the model selection to the branch', cause);
+        }
+      }
+
+      let content = [{ type: 'text', text: nextText }];
+      const carried = promptAttachments(request.content);
+      if (carried.images.length > 0 || carried.files.length > 0) {
+        const transferred = await carryAttachments(ctx, request.sessionId, childId, carried);
+        content = [...transferred.parts, ...content];
+        if (transferred.dropped > 0) {
+          console.warn(`[prompt-edit] ${transferred.dropped} attachment(s) could not be carried over`);
+        }
+      }
+
+      try {
+        const result = await ctx.remote.session.prompt({
+          requestId: newRequestId(),
+          sessionId: childId,
+          mode: 'queue',
+          content,
+          clientTimeZone: clientTimeZone(),
+        });
+        if (result?.ok !== true) {
+          fail('error.prompt', result?.error);
+          return;
+        }
+      } catch (cause) {
+        fail('error.prompt', cause);
+        return;
+      }
+
+      // The session log is append-only. Archive the source once the revised
+      // prompt is accepted so its original turns can still be recovered.
+      try {
+        await ctx.uiWorkspace.archiveSession(request.sessionId, { stopActivity: true });
+      } catch {
+        /* an archive refusal must not hide the branch that already answered */
+      }
+      store.set(null);
+      ctx.uiWorkspace.openSession(childId);
+    }
+
+    function createInlineEditor(ctx, store) {
+      return function PromptEditInlineEditor({ request, t, onCancel }) {
         const inputRef = React.useRef(null);
-        const titleId = React.useId();
-        const descriptionId = React.useId();
-        const textareaId = React.useId();
+        const noteId = React.useId();
+        const sending = request.status === 'sending';
+        const resolving = request.status === 'resolving';
+        const blocked = sending || resolving;
 
-        // Reset per request; the dialog component stays mounted in the overlay.
-        React.useEffect(() => {
-          if (request === null) return;
-          const restore = request.returnFocus instanceof HTMLElement ? request.returnFocus : document.activeElement;
-          setValue(request.initialText);
-          setBusy(false);
-          setError(null);
-          childRef.current = undefined;
-          const initial = request.turn <= 1 ? 0 : request.boundary;
-          setTarget(initial >= 0 ? initial : null);
-          let active = true;
-          if (initial < 0 && request.turn > 1) {
-            setResolving(true);
-            void Promise.resolve(request.resolveBoundary()).then(
-              (resolved) => {
-                if (!active) return;
-                setResolving(false);
-                if (typeof resolved === 'number' && resolved >= 0) setTarget(resolved);
-                else setError(t('error.boundary'));
-              },
-              () => {
-                if (!active) return;
-                setResolving(false);
-                setError(t('error.boundary'));
-              },
-            );
-          } else {
-            setResolving(false);
-          }
-          return () => {
-            active = false;
-            if (restore instanceof HTMLElement && restore.isConnected) {
-              try {
-                restore.focus();
-              } catch {
-                /* the trigger may be gone */
-              }
-            }
-          };
-        }, [request, t]);
-
-        const blocked = busy || resolving;
-
-        const close = React.useCallback(() => {
-          if (busy) return;
-          const childId = childRef.current;
-          childRef.current = undefined;
-          store.close();
-          if (childId !== undefined) {
-            // Closed before the revised prompt was accepted: discard the branch
-            // this attempt created instead of leaving a blank row behind.
-            try {
-              void Promise.resolve(ctx.uiWorkspace.archiveSession(childId, { stopActivity: true })).catch(() => {});
-            } catch {
-              /* best-effort cleanup */
-            }
-          }
-        }, [busy]);
-
-        const submit = React.useCallback(() => {
-          if (request === null || blocked) return;
-          const nextText = value.trim();
-          if (nextText === '') {
-            setError(t('dialog.empty'));
-            return;
-          }
-          void (async () => {
-            let boundary = target;
-            if (request.turn <= 1) boundary = 0;
-            if (!(typeof boundary === 'number' && boundary >= 0)) {
-              setResolving(true);
-              const resolved = await request.resolveBoundary();
-              setResolving(false);
-              if (!(typeof resolved === 'number' && resolved >= 0)) {
-                setError(t('error.boundary'));
-                return;
-              }
-              boundary = resolved;
-              setTarget(resolved);
-            }
-
-            setBusy(true);
-            setError(null);
-
-            let childId = childRef.current;
-            if (childId === undefined) {
-              try {
-                childId = await ctx.sessions.fork({
-                  sessionId: request.sessionId,
-                  atSeq: boundary,
-                  increaseTitle: false,
-                });
-                childRef.current = childId;
-              } catch (cause) {
-                setBusy(false);
-                setError(format(t('error.fork'), { message: describeError(cause) || t('error.unknown') }));
-                return;
-              }
-            }
-
-            // A fork copies events, not the Session-local model selection: carry the
-            // provider, model, and reasoning effort so the rewrite runs the same route.
-            const selection = currentModelSelection(ctx, request.sessionId);
-            if (selection !== null) {
-              try {
-                await ctx.remote.session.selectModel({
-                  sessionId: childId,
-                  provider: selection.provider,
-                  model: selection.model,
-                  ...(typeof selection.reasoningEffort === 'string' && selection.reasoningEffort !== ''
-                    ? { reasoningEffort: selection.reasoningEffort }
-                    : {}),
-                });
-              } catch (cause) {
-                console.warn('[prompt-edit] could not copy the model selection to the branch', cause);
-              }
-            }
-
-            let content = [{ type: 'text', text: nextText }];
-            const carried = promptAttachments(request.content);
-            if (carried.images.length > 0 || carried.files.length > 0) {
-              const transferred = await carryAttachments(ctx, request.sessionId, childId, carried);
-              content = [...transferred.parts, ...content];
-              if (transferred.dropped > 0) {
-                console.warn(`[prompt-edit] ${transferred.dropped} attachment(s) could not be carried over`);
-              }
-            }
-
-            try {
-              const result = await ctx.remote.session.prompt({
-                requestId: newRequestId(),
-                sessionId: childId,
-                mode: 'queue',
-                content,
-                clientTimeZone: clientTimeZone(),
-              });
-              if (result === null || result === undefined || result.ok !== true) {
-                setBusy(false);
-                setError(
-                  format(t('error.prompt'), {
-                    message: describeError(result?.error) || t('error.unknown'),
-                  }),
-                );
-                return;
-              }
-            } catch (cause) {
-              setBusy(false);
-              setError(format(t('error.prompt'), { message: describeError(cause) || t('error.unknown') }));
-              return;
-            }
-
-            childRef.current = undefined;
-            store.close();
-            // The session log is append-only and DSH exposes no in-place cut, so
-            // the branch is the mechanism. Hiding the source makes it read as the
-            // same conversation continued; the removed turns stay in Archived.
-            try {
-              await ctx.uiWorkspace.archiveSession(request.sessionId, { stopActivity: true });
-            } catch {
-              /* an archive refusal must not hide the branch that already answered */
-            }
-            ctx.uiWorkspace.openSession(childId);
-          })();
-        }, [blocked, request, target, t, value]);
-
-        React.useEffect(() => {
-          if (request === null) return;
+        React.useLayoutEffect(() => {
           const input = inputRef.current;
-          if (input === null) return;
-          input.focus();
+          input.focus({ preventScroll: true });
           const end = input.value.length;
           input.setSelectionRange(end, end);
-        }, [request]);
+        }, []);
 
-        const handlersRef = React.useRef(null);
-        React.useEffect(() => {
-          handlersRef.current = { close, submit };
-        }, [close, submit]);
-
-        React.useEffect(() => {
-          if (request === null) return undefined;
-          const onKeyDown = (event) => {
-            const handlers = handlersRef.current;
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              if (handlers !== null) handlers.close();
-            } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault();
-              if (handlers !== null) handlers.submit();
-            } else if (event.key === 'Tab') {
-              const dialog = document.querySelector('[data-prompt-edit="dialog"]');
-              if (dialog === null) return;
-              const focusable = dialog.querySelectorAll(
-                'textarea, button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-              );
-              if (focusable.length === 0) return;
-              const first = focusable[0];
-              const last = focusable[focusable.length - 1];
-              const active = document.activeElement;
-              if (event.shiftKey && (active === first || !dialog.contains(active))) {
-                event.preventDefault();
-                last.focus();
-              } else if (!event.shiftKey && active === last) {
-                event.preventDefault();
-                first.focus();
-              }
-            }
-          };
-          window.addEventListener('keydown', onKeyDown);
-          return () => window.removeEventListener('keydown', onKeyDown);
-        }, [request]);
-
-        if (request === null) return null;
-
-        const message = error;
+        const submit = (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          void submitEdit(ctx, store, request, t);
+        };
+        const onKeyDown = (event) => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            onCancel();
+          } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+            submit(event);
+          }
+        };
 
         return h(
-          'div',
-          {
-            className: 'dsh-pe__overlay',
-            onMouseDown: (event) => {
-              if (event.target === event.currentTarget && !busy) close();
+          'form',
+          { className: 'dsh-pe__editor', 'data-prompt-edit': 'editor', onSubmit: submit, onKeyDown },
+          h('textarea', {
+            ref: inputRef,
+            className: 'dsh-pe__textarea',
+            'aria-label': t('action.edit'),
+            'aria-describedby': noteId,
+            value: request.value,
+            readOnly: blocked,
+            rows: 3,
+            placeholder: t('editor.placeholder'),
+            onChange: (event) => {
+              store.set({ ...request, value: event.target.value, error: null });
             },
-          },
+          }),
+          request.error !== null
+            ? h('p', { className: 'dsh-pe__error', role: 'alert' }, request.error)
+            : null,
           h(
             'div',
-            {
-              className: 'dsh-pe__dialog',
-              role: 'dialog',
-              'aria-modal': 'true',
-              'aria-labelledby': titleId,
-              'aria-describedby': descriptionId,
-              'data-prompt-edit': 'dialog',
-              onMouseDown: (event) => event.stopPropagation(),
-            },
+            { className: 'dsh-pe__footer' },
             h(
-              'div',
-              { className: 'dsh-pe__header' },
-              h('h2', { id: titleId, className: 'dsh-pe__title' }, t('dialog.title')),
-              h('p', { id: descriptionId, className: 'dsh-pe__description' }, t('dialog.description')),
+              'p',
+              { id: noteId, className: 'dsh-pe__note' },
+              t('editor.description'),
+              request.attachments > 0
+                ? ' ' + format(t('editor.attachments'), { count: request.attachments })
+                : null,
             ),
-            request.attachments > 0
-              ? h(
-                  'p',
-                  { className: 'dsh-pe__warning' },
-                  format(t('dialog.attachments'), { count: request.attachments }),
-                )
-              : null,
-            h('label', { className: 'dsh-pe__srOnly', htmlFor: textareaId }, t('dialog.title')),
-            h('textarea', {
-              id: textareaId,
-              ref: inputRef,
-              className: 'dsh-pe__textarea',
-              value,
-              rows: 5,
-              disabled: blocked,
-              placeholder: t('dialog.placeholder'),
-              spellCheck: false,
-              onChange: (event) => {
-                setValue(event.target.value);
-                if (error !== null) setError(null);
-              },
-            }),
             h(
               'div',
-              { className: 'dsh-pe__hint' },
-              h('span', null, resolving ? t('dialog.resolving') : t('dialog.hint')),
-              h('span', null, format(t('dialog.count'), { count: value.length })),
-            ),
-            message !== null
-              ? h('p', { className: 'dsh-pe__error', role: 'alert' }, message)
-              : null,
-            h(
-              'div',
-              { className: 'dsh-pe__footer' },
-              h(
-                'button',
-                { type: 'button', className: 'dsh-pe__button', disabled: busy, onClick: close },
-                t('dialog.cancel'),
-              ),
+              { className: 'dsh-pe__editorActions' },
               h(
                 'button',
                 {
                   type: 'button',
-                  className: 'dsh-pe__button dsh-pe__button--primary',
-                  disabled: blocked || value.trim() === '',
-                  onClick: submit,
+                  className: 'dsh-pe__button',
+                  disabled: sending,
+                  'aria-keyshortcuts': 'Escape',
+                  onClick: onCancel,
                 },
-                busy ? h('span', { className: 'dsh-pe__spinner', 'aria-hidden': true }) : null,
-                busy ? t('dialog.submitting') : t('dialog.submit'),
+                t('editor.cancel'),
+              ),
+              h(
+                'button',
+                {
+                  type: 'submit',
+                  className: 'dsh-pe__button dsh-pe__button--primary',
+                  disabled: blocked || request.value.trim() === '',
+                  'aria-keyshortcuts': 'Meta+Enter Control+Enter',
+                },
+                sending || resolving
+                  ? h('span', { className: 'dsh-pe__spinner', 'aria-hidden': true })
+                  : null,
+                t(sending ? 'editor.submitting' : resolving ? 'editor.resolving' : 'editor.submit'),
               ),
             ),
           ),
@@ -1079,8 +986,7 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'sessions', 'uiConversation', 'uiWorkspace', 'locale', 'remote', 'remote.session'],
       apply(ctx) {
-
-        const store = createEditorStore();
+        const store = createEditorStore(ctx);
         ctx.effect(() => {
           const tag = document.createElement('style');
           tag.dataset.plugin = 'dsh-prompt-edit';
@@ -1107,17 +1013,6 @@ window.__ModuleLoader__.load({
             return () => {};
           }
         });
-        ctx.slots.inject(OVERLAY_SLOT, () =>
-          ctx.slots.register(
-            {
-              name: OVERLAY_SLOT,
-              id: 'prompt-edit-dialog',
-              order: 107,
-              locale: NS,
-            },
-            createDialog(ctx, store),
-          ),
-        );
       },
     };
   },

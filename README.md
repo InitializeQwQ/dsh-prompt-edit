@@ -46,12 +46,12 @@ git clone https://github.com/InitializeQwQ/dsh-prompt-edit.git
 ## 使用
 
 1. 把鼠标移到**你自己的那条消息**上，气泡下方的时间、复制图标右边会出现一支铅笔（和 DeepSeek 网页版一样，鼠标离开就收起）。
-2. 点击铅笔，编辑器会预填这条消息的原文；改成你想要的内容。
-3. `⌘/Ctrl + Enter` 或点 **保存并重新生成**：
+2. 点击铅笔，消息会原地展开成输入框，并预填原文。
+3. 按 `⌘/Ctrl + Enter` 或点击 **发送**。
    - 从这条消息之前切出这段对话：这条消息及其之后的回答不再出现在当前对话里；
    - 改后的文字作为新的消息发送，回答重新流式生成；
    - 原对话被归档（标题不变），可在侧边栏「已归档」中找回。
-4. `Esc` 取消。取消时若分支已创建但消息还没发出去，该空白分支会被自动归档，原对话不受影响。
+4. 按 `Esc` 或点击 **取消** 可恢复原消息。发送失败后取消时，已创建的空白分支会被自动归档。
 
 只对「确实由一条人类消息开始」的轮次显示；命令触发、后台任务、唤醒消息开始的轮次没有这个入口。没有分支权限（`session/fork`）时也不显示。
 
@@ -62,11 +62,11 @@ git clone https://github.com/InitializeQwQ/dsh-prompt-edit.git
 
 ## 工作原理（简述）
 
-- 用户消息行由 `conversation.chat.node` 的 `user` 渲染位负责，宿主没有在它的动作条里留插槽，所以插件以更低优先级（`priority: -1`）**遮蔽**该渲染位：气泡内容仍由宿主的 `conversation.chat.user.content` 工厂渲染，只有「时间 + 复制 + 编辑」这条动作条是本地实现。编辑器注册在 `shell.overlay`（根层浮层，不会被聊天滚动容器裁剪）。
+- 插件以 `priority: -1` 接管 `conversation.chat.node` 的 `user` 渲染位。平时由宿主的 `conversation.chat.user.content` 工厂渲染气泡，点击编辑后在同一消息行渲染输入框。
 - 分支边界取**上一轮的 `turn/end`**（第一轮取 `0`）。宿主的 fork 边界是闭区间，而原消息的 `agent/inbox/spliced` 紧随上一轮结束之后，所以这样切**不会把原消息带进新会话**，也不会重复生成。
 - 上一轮尚未载入时，先向上翻一页历史（按轮对齐）再解析边界；解析不到就明确报错，不会退化成可能带进原消息的位置。
 - 创建分支后会先把原会话的**模型与推理等级**（provider / model / reasoningEffort）复制到新对话，再发送修改后的内容，所以重写不会退回默认路由；这一步失败只会记一条警告，不影响发送。
-- 发送走宿主 `session.prompt`，与输入框同一条链路；失败原因显示在弹窗里。
+- 发送走宿主的 `session.prompt`。失败原因显示在编辑框内，草稿可继续修改和重试。
 - 附件迁移分两条路：图片在会话日志里是持久引用，客户端向 `session.attachment` 取回字节后以 base64 原样重发；普通文件的字节只在 Host 上（`attachments.readFileStream`），提示词又只能用上传回执引用文件，所以 `index.js` 在鉴权的 Connection RPC 通道 `/prompt-edit` 上把存储对象转成子会话的 `receiptId`，客户端用 `{ type: 'file', receiptId }` 引用。
 - 保存成功后归档原会话并按原标题切到新对话，所以侧边栏看起来是**同一条对话被重写**，而不是多出一条分支。
 
@@ -85,7 +85,7 @@ git clone https://github.com/InitializeQwQ/dsh-prompt-edit.git
 package.json        # bundle 清单：dsh.bundle.patch + dsh.client
 cordis.patch.yml    # 插入宿主侧插件行
 index.js            # 宿主半边：/api/prompt-edit 路由，把原消息的文件转成新会话的上传回执
-client.js           # 全部前端实现：用户消息动作条 + 编辑弹窗
+client.js           # 前端实现，包括用户消息动作条与原地编辑框
 locale/en.json      # 插件管理器中的标题/说明（英文）
 locale/zh.json      # 插件管理器中的标题/说明（中文）
 icon.svg            # 插件图标
@@ -107,7 +107,7 @@ git clone https://github.com/InitializeQwQ/dsh-prompt-edit.git
 
 这样 profile 里记的是 `link:` 指向源码目录，改文件立即生效——但浏览器侧要**重新加载插件**才会读到新的 `client.js`：在 Plugins 页面把该插件关闭再打开即可（会热替换，不必刷新页面）。
 
-调试入口：`cordis_inspect_query` 的 `Slots` 提供方可以列出插槽树与占用者：`Slots.listSubTree` 传 `conversation.chat.node` 可看到 `user` 键上 `priority: -1` 的遮蔽条目，传 `shell.overlay` 可确认对话框是否注册成功。
+调试时，可调用 `cordis_inspect_query` 的 `Slots.listSubTree` 查看 `conversation.chat.node` 中 `user` 键上 `priority: -1` 的条目。
 
 ## License
 
