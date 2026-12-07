@@ -1,4 +1,4 @@
-# Message Rewrite（对话消息编辑）
+# Prompt Edit（对话消息编辑）
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
