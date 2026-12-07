@@ -109,7 +109,7 @@ window.__ModuleLoader__.load({
   box-sizing: border-box;
   display: block;
   width: 100%;
-  min-height: min(45vh, calc(3lh + 4px));
+  min-height: min(45vh, calc(2lh + 4px));
   max-height: 45vh;
   field-sizing: content;
   resize: none;
@@ -930,7 +930,7 @@ window.__ModuleLoader__.load({
             'aria-describedby': noteId,
             value: request.value,
             readOnly: blocked,
-            rows: 3,
+            rows: 2,
             placeholder: t('editor.placeholder'),
             onChange: (event) => {
               store.set({ ...request, value: event.target.value, error: null });
